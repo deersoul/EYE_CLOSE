@@ -18,12 +18,66 @@ void dodge(Night n, {bool perfect = true}) {
   n.hold(true);
   expect(n.handOnQuilt, isTrue);
   until(n, Phase.grip);
+  while (n.phase == Phase.grip && n.ending == null) {
+    n.advance(10);
+  }
+  while (n.pulling && n.ending == null) {
+    n.advance(200);
+    n.tapQuilt();
+  }
   until(n, Phase.stalking);
   expect(n.handOnQuilt, isFalse);
   n.hold(false);
 }
 
 void main() {
+  Night firstPull(bool easy) {
+    final n = Night(easy: easy, random: Random(5));
+    dodge(n);
+    dodge(n);
+    until(n, Phase.rush);
+    n.hold(true);
+    until(n, Phase.pull);
+    return n;
+  }
+
+  test('pull starts after two dodges, holding alone loses at the deadline', () {
+    final n = firstPull(false);
+    final left = n.pullDuration - n.phaseTime;
+    n.advance(left - 1);
+    expect(n.ending, isNull);
+    n.advance(1);
+    expect(n.ending, Ending.stripped);
+    n.tapQuilt();
+    expect(n.taps, 0);
+    expect(n.escaped, 2);
+    expect(n.lights, 2);
+  });
+  test('releasing is safe during a pull and each tap counts exactly once', () {
+    for (final easy in [true, false]) {
+      final n = firstPull(easy);
+      final air = n.air;
+      n.hold(false);
+      expect(n.covered, isTrue);
+      expect(n.tapGoal, easy ? 4 : 5);
+      for (int i = 0; i < n.tapGoal; i++) {
+        n.advance(250);
+        n.tapQuilt();
+        expect(n.taps, i + 1);
+      }
+      n.tapQuilt();
+      expect(n.phase, Phase.secured);
+      expect(n.air, air);
+      expect(n.taps, n.tapGoal);
+      n.advance(400);
+      expect(n.escaped, 3);
+      expect(n.lights, 3);
+      expect(n.covered, isFalse);
+      expect(n.ending, isNull);
+      expect(n.phase, Phase.stalking);
+    }
+  });
+
   test('a missed rush ends the run even in one large time step', () {
     final n = Night(random: Random(1))..advance(60000);
     final other = Night(random: Random(1));
@@ -200,6 +254,14 @@ void main() {
             prompts++;
             n.continueNight();
             response = 0;
+          }
+          if (n.resisting) {
+            response += 16;
+            if (response >= 220) {
+              n.tapQuilt();
+              response = 0;
+            }
+            continue;
           }
           final desired = n.phase == Phase.grip || n.phase == Phase.rush;
           if (desired != n.covered) {

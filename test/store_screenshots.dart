@@ -96,6 +96,18 @@ void main() {
         TestGesture? finger;
         var grip = false;
         for (var i = 0; i < 1400 && !n.choosing && n.ending == null; i++) {
+          if (n.pulling) {
+            await finger?.up();
+            finger = null;
+            if (n.phaseTime > 650 + n.taps * 190) {
+              if (easy && n.escaped == 2 && n.taps == 2) {
+                await capture('07-pull');
+              }
+              await tester.tapAt(tester.getCenter(find.byType(Game)));
+            }
+            await tick(50);
+            continue;
+          }
           if (easy &&
               n.phase == Phase.lean &&
               n.phaseProgress > .66 &&

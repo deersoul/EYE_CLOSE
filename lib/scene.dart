@@ -242,6 +242,40 @@ class Bedroom extends CustomPainter {
       if (n != null && n.handOnQuilt && lift > .55) {
         _drawHand(canvas, size, n, (lift - .55) / .45);
       }
+      if (n != null && n.resisting) {
+        // Reveal the same attacker above the moving edge of the blanket.
+        final tug = n.pulling
+            ? Curves.easeOut.transform((n.phaseTime / 300).clamp(0, 1)) *
+                  (.30 +
+                      .68 * n.phaseProgress -
+                      .44 * n.taps / n.tapGoal -
+                      .065 * n.tapKick +
+                      .018 * sin(time * 32))
+            : .18 * (1 - Curves.easeOut.transform(n.phaseProgress));
+        final edge = h * .56 * tug.clamp(0, 1);
+        final width = w * 1.2;
+        final top = edge * .90 - width * .09;
+        final faceY = edge * .50 + w * .16;
+        canvas.save();
+        // Extend the face behind the fabric so the quilt itself defines the edge.
+        canvas.clipRect(Rect.fromLTWH(0, 0, w, top + width * .32));
+        canvas.drawColor(Colors.black, BlendMode.srcOver);
+        if (n.ghost == Ghost.woman) {
+          image('face', dest: Rect.fromLTWH(0, faceY - w * .46, w, w));
+        } else {
+          _sprite(
+            canvas,
+            n.ghost,
+            _Pose.face,
+            Offset(w * .5, faceY),
+            w * (1.05 + .22 * tug),
+            mirror: n.fromLeft,
+          );
+        }
+        canvas.drawColor(const Color(0x35ad0e05), BlendMode.srcOver);
+        canvas.restore();
+        image('quilt', dest: Rect.fromLTWH(-w * .1, top, width, width));
+      }
     }
     shade(
       const LinearGradient(

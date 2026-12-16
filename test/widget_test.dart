@@ -241,12 +241,34 @@ void main() {
         await tester.pump();
         final night = tester.widget<Hud>(find.byType(Hud)).n;
         TestGesture? finger;
+        var testedPull = false;
         for (
           int i = 0;
           i < 800 && find.byType(DawnChoice).evaluate().isEmpty;
           i++
         ) {
           await tester.pump(const Duration(milliseconds: 100));
+          if (night.pulling) {
+            await finger?.up();
+            finger = null;
+            expect(find.text('화면을 연타하세요!'), findsOneWidget);
+            expect(find.byIcon(Icons.touch_app_rounded), findsOneWidget);
+            if (!testedPull) {
+              testedPull = true;
+              await tester.tap(find.byTooltip('일시정지'));
+              await tester.pump();
+              final before = night.phaseTime;
+              await tester.pump(const Duration(seconds: 4));
+              expect(night.phaseTime, before);
+              await tester.tap(find.text('계속하기'));
+              await tester.pump();
+              expect(night.taps, 0);
+            }
+            final count = night.taps;
+            await tester.tapAt(const Offset(182, 380));
+            expect(night.taps, count + 1);
+            continue;
+          }
           final hide = easy
               ? find.text('꾹 눌러서 숨으세요').evaluate().isNotEmpty
               : night.phase == Phase.rush;
@@ -261,6 +283,7 @@ void main() {
           }
         }
         await finger?.up();
+        expect(testedPull, isTrue);
         expect(find.byType(DawnChoice), findsOneWidget);
         expect(find.text(mode), findsOneWidget);
         final prefs = await SharedPreferences.getInstance();

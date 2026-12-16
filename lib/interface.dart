@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'night.dart';
@@ -282,67 +284,167 @@ class Hud extends StatelessWidget {
           right: 18,
           child: smallButton(Icons.pause_rounded, '일시정지', pause),
         ),
-        Positioned(
-          top: 25,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            child: Column(
-              children: [
-                Text(easy ? '이지' : '하드', style: type(13, space: 3, color: fog)),
-                Text(n.clock, style: type(34, space: 3, serif: true)),
-                const SizedBox(height: 10),
-                Lights(n.lights),
-              ],
+        if (!n.resisting)
+          Positioned(
+            top: 25,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Column(
+                children: [
+                  Text(
+                    easy ? '이지' : '하드',
+                    style: type(13, space: 3, color: fog),
+                  ),
+                  Text(n.clock, style: type(34, space: 3, serif: true)),
+                  const SizedBox(height: 10),
+                  Lights(n.lights),
+                ],
+              ),
             ),
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 50,
-          child: IgnorePointer(
-            child: Column(
-              children: [
-                if (easy && hint.isNotEmpty) ...[
-                  Icon(
-                    n.covered
-                        ? (n.handOnQuilt
-                              ? Icons.visibility_off_outlined
-                              : Icons.keyboard_double_arrow_down_rounded)
-                        : n.phase == Phase.rush
-                        ? Icons.touch_app_outlined
-                        : Icons.visibility_outlined,
-                    color: ivory,
-                    size: 28,
+        if (n.resisting)
+          Positioned.fill(child: IgnorePointer(child: QuiltPrompt(n)))
+        else
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 50,
+            child: IgnorePointer(
+              child: Column(
+                children: [
+                  if (easy && hint.isNotEmpty) ...[
+                    Icon(
+                      n.covered
+                          ? (n.handOnQuilt
+                                ? Icons.visibility_off_outlined
+                                : Icons.keyboard_double_arrow_down_rounded)
+                          : n.phase == Phase.rush
+                          ? Icons.touch_app_outlined
+                          : Icons.visibility_outlined,
+                      color: ivory,
+                      size: 28,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(hint, style: type(20, space: 1, serif: true)),
+                    const SizedBox(height: 22),
+                  ],
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.air_rounded, color: airColor, size: 21),
+                      const SizedBox(width: 6),
+                      Text('숨', style: type(15, color: airColor)),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 176,
+                        child: LinearProgressIndicator(
+                          value: n.breath,
+                          minHeight: 4,
+                          backgroundColor: Colors.white24,
+                          color: airColor,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(hint, style: type(20, space: 1, serif: true)),
-                  const SizedBox(height: 22),
                 ],
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.air_rounded, color: airColor, size: 21),
-                    const SizedBox(width: 6),
-                    Text('숨', style: type(15, color: airColor)),
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 176,
-                      child: LinearProgressIndicator(
-                        value: n.breath,
-                        minHeight: 4,
-                        backgroundColor: Colors.white24,
-                        color: airColor,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class QuiltPrompt extends StatelessWidget {
+  const QuiltPrompt(this.n, {super.key});
+  final Night n;
+
+  @override
+  Widget build(BuildContext context) {
+    final beat = (1 - math.cos(n.phaseTime * math.pi / 165)) / 2;
+    final color = n.pulling ? red : gold;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, Color(0xd9000000), Color(0xe6000000)],
+          stops: [.4, .68, 1],
+        ),
+      ),
+      child: Align(
+        alignment: const Alignment(0, .57),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: 96,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: CircularProgressIndicator(
+                      value: n.pulling ? 1 - n.phaseProgress : 1,
+                      color: color,
+                      strokeWidth: 4,
+                      backgroundColor: Colors.white24,
+                      strokeCap: StrokeCap.round,
+                    ),
+                  ),
+                  if (n.pulling)
+                    Container(
+                      width: 54 + beat * 32,
+                      height: 54 + beat * 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: red.withValues(alpha: .12 + .4 * n.tapKick),
+                        border: Border.all(
+                          color: red.withValues(alpha: 1 - beat),
+                          width: 2,
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  Transform.translate(
+                    offset: Offset(0, n.pulling ? beat * 8 - 3 : 0),
+                    child: Icon(
+                      n.pulling ? Icons.touch_app_rounded : Icons.check_rounded,
+                      size: 56 - n.tapKick * 8,
+                      color: ivory,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(height: 20),
+            Text(
+              n.pulling ? '화면을 연타하세요!' : '이불을 지켰어요',
+              style: type(25, serif: true, space: 1),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(
+                n.tapGoal,
+                (i) => Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: 28,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i < n.taps ? gold : Colors.white24,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '${n.taps} / ${n.tapGoal}',
+              style: type(18, color: gold, serif: true),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -393,7 +495,7 @@ class Guide extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget line(IconData icon, Color color, String heading, String body) =>
         Padding(
-          padding: const EdgeInsets.only(bottom: 34),
+          padding: const EdgeInsets.only(bottom: 20),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -422,49 +524,60 @@ class Guide extends StatelessWidget {
           right: 18,
           child: smallButton(Icons.close, '닫기', close),
         ),
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              caption('ENDLESS'),
-              const SizedBox(height: 16),
-              Text('게임 방법', style: type(34, serif: true, space: 4)),
-              const SizedBox(height: 46),
-              SizedBox(
-                width: 310,
-                child: Column(
-                  children: [
-                    line(
-                      Icons.touch_app_outlined,
-                      red,
-                      '몸이 덮쳐올 때 꾹 누르세요',
-                      '침대 끝, 천장, 옷장을 살피세요.\n붉은빛과 손짓에 속지 마세요.',
-                    ),
-                    line(
-                      Icons.keyboard_double_arrow_down_rounded,
-                      ivory,
-                      '손자국이 사라지면 떼세요',
-                      '이불을 내려야 숨이 돌아와요.\n숨이 다하면 이불 안에서도 잡혀요.',
-                    ),
-                    line(
-                      Icons.wb_sunny_outlined,
-                      gold,
-                      '빛 다섯 개로 아침을 여세요',
-                      '손을 뻗은 뒤 덮쳐올 때 피하면 빛을\n얻어요. 계속 버텨도 시간제한은 없어요.',
-                    ),
-                  ],
+        Positioned.fill(
+          top: 54,
+          bottom: 14,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                caption('ENDLESS'),
+                const SizedBox(height: 16),
+                Text('게임 방법', style: type(34, serif: true, space: 4)),
+                const SizedBox(height: 26),
+                SizedBox(
+                  width: 310,
+                  child: Column(
+                    children: [
+                      line(
+                        Icons.touch_app_outlined,
+                        red,
+                        '몸이 덮쳐올 때 꾹 누르세요',
+                        '침대 끝, 천장, 옷장을 살피세요.\n붉은빛과 손짓에 속지 마세요.',
+                      ),
+                      line(
+                        Icons.keyboard_double_arrow_down_rounded,
+                        ivory,
+                        '손자국이 사라지면 떼세요',
+                        '이불을 내려야 숨이 돌아와요.\n숨이 다하면 이불 안에서도 잡혀요.',
+                      ),
+                      line(
+                        Icons.touch_app_rounded,
+                        red,
+                        '이불을 들추면 연타하세요',
+                        '손가락 그림이 뜨면 손을 떼고\n붉은 원이 사라지기 전에 연타하세요.',
+                      ),
+                      line(
+                        Icons.wb_sunny_outlined,
+                        gold,
+                        '빛 다섯 개로 아침을 여세요',
+                        '손을 뻗은 뒤 덮쳐올 때 피하면 빛을\n얻어요. 계속 버텨도 시간제한은 없어요.',
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Text(
-                '이지는 조작 안내가 나와요.\n하드는 두 번 피할 때마다 더 까다로워져요.',
-                textAlign: TextAlign.center,
-                style: type(15, color: fog),
-              ),
-              const SizedBox(height: 22),
-              ActionButton('게임 시작', play),
-              const SizedBox(height: 24),
-              Text('갑자기 나타나는 공포 장면이 있습니다.', style: type(14, color: fog)),
-            ],
+                Text(
+                  '이지는 조작 안내가 나와요.\n하드는 두 번 피할 때마다 더 까다로워져요.',
+                  textAlign: TextAlign.center,
+                  style: type(15, color: fog),
+                ),
+                const SizedBox(height: 22),
+                ActionButton('게임 시작', play),
+                const SizedBox(height: 24),
+                Text('갑자기 나타나는 공포 장면이 있습니다.', style: type(14, color: fog)),
+              ],
+            ),
           ),
         ),
       ],
@@ -491,12 +604,14 @@ class Result extends StatelessWidget {
     final won = n.ending == Ending.dawn;
     final title = switch (n.ending!) {
       Ending.caught || Ending.uncovered => '들켰다',
+      Ending.stripped => '이불을 빼앗겼다',
       Ending.suffocated => '이불 속에 있었다',
       Ending.dawn => '아침이 밝았다',
     };
     final detail = switch (n.ending!) {
       Ending.caught => '귀신이 덮쳐오는 순간 이불을 올리세요.',
       Ending.uncovered => '이불 위에 아직 손자국이 남아 있었어요.',
+      Ending.stripped => '손가락 그림이 뜨면 화면을 빠르게 연타하세요.',
       Ending.suffocated => '숨이 다했어요. 너무 일찍 숨지 마세요.',
       Ending.dawn => '당신은 긴 악몽에서 깨어났다.',
     };

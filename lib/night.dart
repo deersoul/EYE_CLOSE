@@ -6,9 +6,20 @@ enum Ghost { woman, mask, crone, weaver }
 
 enum AttackStyle { normal, hesitation, burst, followUp, bait, freeze }
 
-enum Phase { stalking, lean, recoil, vanish, decoy, reach, rush, grip }
+enum Phase {
+  stalking,
+  lean,
+  recoil,
+  vanish,
+  decoy,
+  reach,
+  rush,
+  grip,
+  pull,
+  secured,
+}
 
-enum Ending { caught, uncovered, suffocated, dawn }
+enum Ending { caught, uncovered, suffocated, stripped, dawn }
 
 /// Fixed millisecond deadlines keep scoring independent of frame rate.
 /// Only forward movement commits the attack. Outstretched hands can be bait.
@@ -35,6 +46,9 @@ class Night {
   int _feints = 0;
   int _decoys = 0;
   int _lastRelease = -1000;
+  int _nextPull = 2;
+  int _taps = 0;
+  int _lastTap = -1000;
   bool _timed = false;
   bool covered = false;
   bool choosing = false;
@@ -44,6 +58,12 @@ class Night {
   Ending? ending;
 
   bool get canWake => lights == goal;
+  bool get pulling => phase == Phase.pull;
+  bool get resisting => pulling || phase == Phase.secured;
+  int get taps => _taps;
+  int get tapGoal => easy ? 4 : (tier < 3 ? 5 : 6);
+  int get pullDuration => easy ? 2600 : 2300 - tier * 100;
+  double get tapKick => (1 - (elapsed - _lastTap) / 170).clamp(0, 1);
   bool get reaching =>
       phase == Phase.decoy || phase == Phase.reach || phase == Phase.rush;
   bool get handOnQuilt => covered && (reaching || phase == Phase.grip);
@@ -67,7 +87,7 @@ class Night {
   }
 
   void hold(bool down) {
-    if (ending != null || choosing || down == covered) return;
+    if (ending != null || choosing || resisting || down == covered) return;
     covered = down;
     if (down) {
       // A quick release and re-grab under the blanket is not a perfect dodge.
@@ -76,6 +96,14 @@ class Night {
       _lastRelease = elapsed;
       if (phase == Phase.grip) ending = Ending.uncovered;
     }
+  }
+
+  // Only fresh presses count. Lifting a finger during the struggle is safe.
+  void tapQuilt() {
+    if (!pulling || ending != null) return;
+    _lastTap = elapsed;
+    _taps++;
+    if (_taps == tapGoal) _enter(Phase.secured, 400);
   }
 
   void continueNight() {
@@ -92,10 +120,13 @@ class Night {
   void advance(int ms) {
     while (ms > 0 && ending == null && !choosing) {
       var step = min(ms, _next - elapsed);
-      if (covered) step = min(air, step);
+      if (covered && !resisting) step = min(air, step);
       elapsed += step;
       ms -= step;
-      air = covered ? air - step : min(capacity, air + 2 * step);
+      // A pull replaces the breath deadline with its own countdown.
+      if (!resisting) {
+        air = covered ? air - step : min(capacity, air + 2 * step);
+      }
       if (air == 0) {
         ending = Ending.suffocated;
       } else if (elapsed == _next) {
@@ -267,16 +298,32 @@ class Night {
           _enter(Phase.grip, grip);
         }
       case Phase.grip:
-        escaped++;
-        if (_timed && !canWake) {
-          lights++;
-          if (canWake) {
-            choosing = true;
-            covered = false;
-          }
+        if (escaped == _nextPull) {
+          _taps = 0;
+          _enter(Phase.pull, pullDuration);
+        } else {
+          _escape();
         }
-        _timed = false;
-        _planAttack();
+      case Phase.pull:
+        ending = Ending.stripped;
+      case Phase.secured:
+        covered = false;
+        _lastRelease = elapsed;
+        _nextPull = escaped + 2 + _random.nextInt(easy ? 4 : 3);
+        _escape();
     }
+  }
+
+  void _escape() {
+    escaped++;
+    if (_timed && !canWake) {
+      lights++;
+      if (canWake) {
+        choosing = true;
+        covered = false;
+      }
+    }
+    _timed = false;
+    _planAttack();
   }
 }

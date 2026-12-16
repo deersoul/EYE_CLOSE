@@ -197,11 +197,18 @@ class _GameState extends State<Game>
             }, volume: .42);
           } else if (night.phase == Phase.grip) {
             sound.vibrate();
+          } else if (night.pulling) {
+            pointer = null;
+            sound.play('scratch', volume: .65);
+            sound.vibrate(strong: true);
           } else if (night.escaped > dodges) {
             sound.vibrate();
           }
         }
-        if (mode == Mode.active && night.covered && night.elapsed >= pulseAt) {
+        if (mode == Mode.active &&
+            night.covered &&
+            !night.resisting &&
+            night.elapsed >= pulseAt) {
           sound.play('pulse', volume: .24 + .5 * (1 - night.breath));
           pulseAt = night.elapsed + 760 + (night.breath * 340).round();
         }
@@ -273,6 +280,16 @@ class _GameState extends State<Game>
 
   void _down(PointerDownEvent e) {
     if (e.buttons != 1 || pointer != null) return;
+    if (night.resisting) {
+      if (mode == Mode.active && night.pulling) {
+        setState(night.tapQuilt);
+        if (!night.pulling) {
+          sound.play('cloth');
+          sound.vibrate();
+        }
+      }
+      return;
+    }
     if (mode == Mode.paused && night.covered) {
       pointer = e.pointer;
       _resume();
@@ -324,7 +341,7 @@ class _GameState extends State<Game>
         const SizedBox(height: 44),
         _volume(),
         const SizedBox(height: 46),
-        if (night.covered)
+        if (night.covered && !night.resisting)
           IgnorePointer(
             child: Column(
               children: [

@@ -1,0 +1,35 @@
+name: eye_close
+description: 눈감아 — 이불 속 무한 생존 공포 게임
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  audioplayers: ^6.5.0
+  shared_preferences: 2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - docs/privacy-policy.txt
+    - assets/art/
+    - assets/sounds/
+    - assets/fonts/OFL-gowunbatang.txt
+    - assets/fonts/OFL-gowundodum.txt
+  fonts:
+    - family: GowunBatang
+      fonts:
+        - asset: assets/fonts/GowunBatang-Bold.ttf
+          weight: 700
+    - family: GowunDodum
+      fonts:
+        - asset: assets/fonts/GowunDodum-Regular.ttf

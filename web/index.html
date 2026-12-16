@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <base href="$FLUTTER_BASE_HREF">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="방금 옷장 문이 열렸다. 귀신이 덮치는 순간 이불을 올리세요. 몇 초나 버틸 수 있을까요?">
+  <link rel="canonical" href="https://deersoul6662.xyz/EYE_CLOSE/">
+
+  <!-- KakaoTalk reads the static HTML before Flutter starts. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="눈감아 | 이불 속 공포 생존 게임">
+  <meta property="og:description" content="방금 옷장 문이 열렸다. 귀신이 덮치는 순간 이불을 올리세요. 몇 초나 버틸 수 있을까요?">
+  <meta property="og:url" content="https://deersoul6662.xyz/EYE_CLOSE/">
+  <meta property="og:image" content="https://deersoul6662.xyz/EYE_CLOSE/share-eye-close-v1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="푸른 달빛이 비치는 침실 문 앞에 선 귀신과 눈감아 로고">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="눈감아 | 이불 속 공포 생존 게임">
+  <meta name="twitter:description" content="방금 옷장 문이 열렸다. 귀신이 덮치는 순간 이불을 올리세요. 몇 초나 버틸 수 있을까요?">
+  <meta name="twitter:image" content="https://deersoul6662.xyz/EYE_CLOSE/share-eye-close-v1.jpg">
+  <meta name="twitter:image:alt" content="푸른 달빛이 비치는 침실 문 앞에 선 귀신과 눈감아 로고">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="눈감아">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>눈감아</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body style="margin:0;background:#000">
+  <div id="loading" role="status" style="position:fixed;inset:0;display:grid;place-items:center;background:#020407;color:#c1b7ae;font:16px serif;letter-spacing:.18em">
+    밤을 불러오는 중…
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove(), {once:true});
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
